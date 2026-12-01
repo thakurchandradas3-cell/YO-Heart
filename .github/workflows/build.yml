@@ -17,10 +17,91 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Organize project files
+        run: |
+          python3 - << 'PYEOF'
+          import os, shutil
+
+          dst_root = "/tmp/yoproject"
+          if os.path.exists(dst_root):
+              shutil.rmtree(dst_root)
+
+          mapping = {
+              "settings.gradle.kts": "settings.gradle.kts",
+              "gradle.properties": "gradle.properties",
+              "proguard-rules.pro": "app/proguard-rules.pro",
+              "AndroidManifest.xml": "app/src/main/AndroidManifest.xml",
+              "file_paths.xml": "app/src/main/res/xml/file_paths.xml",
+              "strings.xml": "app/src/main/res/values/strings.xml",
+              "themes.xml": "app/src/main/res/values/themes.xml",
+              "ic_launcher_background.xml": "app/src/main/res/drawable/ic_launcher_background.xml",
+              "ic_launcher_foreground.xml": "app/src/main/res/drawable/ic_launcher_foreground.xml",
+              "Models.kt": "app/src/main/java/com/yo/heartcards/model/Models.kt",
+              "LocalStorage.kt": "app/src/main/java/com/yo/heartcards/data/LocalStorage.kt",
+              "ContentRepository.kt": "app/src/main/java/com/yo/heartcards/data/ContentRepository.kt",
+              "Theme.kt": "app/src/main/java/com/yo/heartcards/ui/theme/Theme.kt",
+              "MediaAndShareUtils.kt": "app/src/main/java/com/yo/heartcards/util/MediaAndShareUtils.kt",
+              "HomeScreen.kt": "app/src/main/java/com/yo/heartcards/ui/screens/HomeScreen.kt",
+              "CreateAndCustomizeScreens.kt": "app/src/main/java/com/yo/heartcards/ui/screens/CreateAndCustomizeScreens.kt",
+              "InteractivePlayerScreen.kt": "app/src/main/java/com/yo/heartcards/ui/screens/InteractivePlayerScreen.kt",
+              "StudioAndTabsScreens.kt": "app/src/main/java/com/yo/heartcards/ui/screens/StudioAndTabsScreens.kt",
+              "MainActivity.kt": "app/src/main/java/com/yo/heartcards/MainActivity.kt",
+          }
+
+          def copy_to(src, rel_dst):
+              full_dst = os.path.join(dst_root, rel_dst)
+              os.makedirs(os.path.dirname(full_dst), exist_ok=True)
+              shutil.copy2(src, full_dst)
+              lines = sum(1 for _ in open(src, "r", errors="ignore"))
+              print(f"OK: {rel_dst} ({lines} lines)")
+
+          for root, dirs, files in os.walk("."):
+              dirs[:] = [d for d in dirs if d not in (".git", ".github")]
+              for f in files:
+                  src = os.path.join(root, f)
+                  txt = open(src, "r", errors="ignore").read()
+                  if f in mapping:
+                      copy_to(src, mapping[f])
+                  elif f == "build.gradle.kts":
+                      if "compileSdk" in txt:
+                          copy_to(src, "app/build.gradle.kts")
+                      else:
+                          copy_to(src, "build.gradle.kts")
+                  elif f == "ic_launcher.xml":
+                      if "adaptive-icon" in txt:
+                          copy_to(src, "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml")
+                      else:
+                          copy_to(src, "app/src/main/res/mipmap/ic_launcher.xml")
+                  elif f == "ic_launcher_round.xml":
+                      if "adaptive-icon" in txt:
+                          copy_to(src, "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml")
+                      else:
+                          copy_to(src, "app/src/main/res/mipmap/ic_launcher_round.xml")
+
+          for p in ["app/src/main/res/mipmap/ic_launcher.xml", "app/src/main/res/mipmap/ic_launcher_round.xml"]:
+              fp = os.path.join(dst_root, p)
+              if not os.path.exists(fp):
+                  os.makedirs(os.path.dirname(fp), exist_ok=True)
+                  open(fp, "w").write('<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@drawable/ic_launcher_background" />\n    <item android:drawable="@drawable/ic_launcher_foreground" />\n</layer-list>\n')
+
+          pg = os.path.join(dst_root, "app/proguard-rules.pro")
+          if not os.path.exists(pg):
+              os.makedirs(os.path.dirname(pg), exist_ok=True)
+              open(pg, "w").write("# YO Heart\n")
+
+          expected = list(mapping.values()) + ["build.gradle.kts", "app/build.gradle.kts"]
+          missing = [e for e in expected if not os.path.exists(os.path.join(dst_root, e))]
+          print("MISSING FILES:", missing)
+          if missing:
+              raise SystemExit(1)
+          PYEOF
       - name: Build Debug APK
-        run: gradle assembleDebug
+        working-directory: /tmp/yoproject
+        run: |
+          gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app-debug.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: YO-Heart-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app-debug.apk

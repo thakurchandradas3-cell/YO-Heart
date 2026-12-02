@@ -5,13 +5,13 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -24,10 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.yo.heartcards.data.ContentRepository
+import com.yo.heartcards.data.PoetryVault
 import com.yo.heartcards.model.*
 import com.yo.heartcards.ui.theme.*
 
@@ -67,29 +69,21 @@ fun AddDetailsScreen(
         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF211C26)), modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Who is this surprise for?", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(
-                    value = name, onValueChange = { name = it }, label = { Text("Recipient Name") }, singleLine = true,
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Recipient Name") }, singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = YoSoftRed, unfocusedBorderColor = Color.Gray),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = sender, onValueChange = { sender = it }, label = { Text("Your Name") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = sender, onValueChange = { sender = it }, label = { Text("Your Name") }, singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = YoSoftRed, unfocusedBorderColor = Color.Gray),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     Box(modifier = Modifier.weight(1f)) {
-                        OutlinedButton(onClick = { showDayMenu = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                            Text("Day: $day ▾", color = Color.White)
-                        }
+                        OutlinedButton(onClick = { showDayMenu = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Day: $day ▾", color = Color.White) }
                         DropdownMenu(expanded = showDayMenu, onDismissRequest = { showDayMenu = false }) {
                             (1..31).forEach { d -> DropdownMenuItem(text = { Text("$d") }, onClick = { day = d; showDayMenu = false }) }
                         }
                     }
                     Box(modifier = Modifier.weight(1.4f)) {
-                        OutlinedButton(onClick = { showMonthMenu = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-                            Text("Month: $month ▾", color = Color.White)
-                        }
+                        OutlinedButton(onClick = { showMonthMenu = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Month: $month ▾", color = Color.White) }
                         DropdownMenu(expanded = showMonthMenu, onDismissRequest = { showMonthMenu = false }) {
                             ContentRepository.months.forEach { m -> DropdownMenuItem(text = { Text(m) }, onClick = { month = m; showMonthMenu = false }) }
                         }
@@ -104,16 +98,13 @@ fun AddDetailsScreen(
                 onNext()
             },
             colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().height(52.dp)
+            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().height(52.dp)
         ) { Text("Next →", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(16.dp))
         Text("Explore more experiences", color = Color(0xFFBCA9B5), fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(ExperienceType.entries) { exp ->
-                FilterChip(selected = type == exp, onClick = { type = exp }, label = { Text("${exp.emoji} ${exp.title}") })
-            }
+            items(ExperienceType.entries) { exp -> FilterChip(selected = type == exp, onClick = { type = exp }, label = { Text("${exp.emoji} ${exp.title}") }) }
         }
     }
 }
@@ -152,7 +143,7 @@ fun CustomizeScreen(
         LazyColumn(modifier = Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Text("Make it personal", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("Choose music, photos, poetry, passcode & more — sab bilkul free!", color = Color(0xFFBCA9B5), fontSize = 13.sp)
+                Text("Set your own password, music, 5 photos & unlimited poetry!", color = Color(0xFFBCA9B5), fontSize = 13.sp)
             }
             item { CustomizeRow("🎂 Cake", draft.cakeName) { dialogType = "cake" } }
             item { CustomizeRow("🤝 Bond", draft.bondTags.joinToString(", ")) { dialogType = "bond" } }
@@ -166,22 +157,27 @@ fun CustomizeScreen(
                     }
                 }
             }
+            // Custom 4-Digit Password Editor (Tap to set ANY PIN!)
             item {
                 Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF231E29))) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("🔒 4-Digit Heart Passcode", color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text("🔒 Custom Passcode Lock", color = Color.White, fontWeight = FontWeight.SemiBold)
                             Switch(checked = draft.usePasscode, onCheckedChange = { onUpdateDraft(draft.copy(usePasscode = it)) })
                         }
                         if (draft.usePasscode) {
                             Spacer(Modifier.height(8.dp))
-                            OutlinedTextField(
-                                value = draft.passcode,
-                                onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) onUpdateDraft(draft.copy(passcode = it)) },
-                                label = { Text("Passcode (4 digits)") }, singleLine = true,
-                                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White),
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                repeat(4) { i ->
+                                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(8.dp)).background(YoPinkPrimary), contentAlignment = Alignment.Center) {
+                                        Text(draft.passcode.getOrNull(i)?.toString() ?: "-", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                                    }
+                                }
+                                Spacer(Modifier.weight(1f))
+                                OutlinedButton(onClick = { dialogType = "pin" }, shape = RoundedCornerShape(50)) {
+                                    Text("Change PIN ✏️", color = Color(0xFFFF85A2), fontSize = 12.sp)
+                                }
+                            }
                         }
                     }
                 }
@@ -190,8 +186,8 @@ fun CustomizeScreen(
                 Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF231E29)), modifier = Modifier.fillMaxWidth().clickable { dialogType = "letter" }) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text("✉️ Letter & Poetry (Free Edit)", color = Color.White, fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { dialogType = "poetry" }) { Text("✨ Add Poetry", color = Color(0xFFFF85A2)) }
+                            Text("✉️ Letter & Poetry", color = Color.White, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { dialogType = "poetry" }) { Text("✨ Unlimited Poetry", color = Color(0xFFFF85A2)) }
                         }
                         Text(draft.letterText, color = Color(0xFFD8C9D2), maxLines = 3, fontSize = 13.sp)
                     }
@@ -238,28 +234,57 @@ fun CustomizeScreen(
                 }
             }
         }
-        Button(onClick = onPreview, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp)) {
-            Text("Preview & Play Card ❤️", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        }
+        Button(
+            onClick = {
+                val safePin = if (draft.passcode.length == 4) draft.passcode else "1234"
+                onUpdateDraft(draft.copy(passcode = safePin))
+                onPreview()
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+            shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp)
+        ) { Text("Preview & Play Card ❤️", fontSize = 16.sp, fontWeight = FontWeight.Bold) }
     }
 
     when (dialogType) {
+        "pin" -> {
+            var newPin by remember { mutableStateOf("") }
+            AlertDialog(onDismissRequest = { dialogType = null }, title = { Text("Set Your Own 4-Digit Password 🔒") },
+                text = {
+                    OutlinedTextField(
+                        value = newPin, onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) newPin = it },
+                        placeholder = { Text("Enter any 4 digits (e.g. 1402)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = { Button(enabled = newPin.length == 4, onClick = { onUpdateDraft(draft.copy(passcode = newPin)); dialogType = null }) { Text("Save PIN") } },
+                dismissButton = { TextButton(onClick = { dialogType = null }) { Text("Cancel") } })
+        }
         "letter" -> {
             var text by remember { mutableStateOf(draft.letterText) }
             AlertDialog(onDismissRequest = { dialogType = null }, title = { Text("Edit Letter") }, text = { OutlinedTextField(value = text, onValueChange = { text = it }, minLines = 5, modifier = Modifier.fillMaxWidth()) },
                 confirmButton = { Button(onClick = { onUpdateDraft(draft.copy(letterText = text)); dialogType = null }) { Text("Save") } },
                 dismissButton = { TextButton(onClick = { dialogType = null }) { Text("Cancel") } })
         }
-        "poetry" -> AlertDialog(onDismissRequest = { dialogType = null }, title = { Text("Pick Cute Poetry ✨") }, text = {
-            LazyColumn(modifier = Modifier.height(280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ContentRepository.wishesAndPoetry) { wish ->
-                    Card(modifier = Modifier.fillMaxWidth().clickable {
-                        val combined = if (draft.letterText.isBlank()) wish.text else "${draft.letterText}\n\n${wish.text}"
-                        onUpdateDraft(draft.copy(letterText = combined)); dialogType = null
-                    }) { Column(modifier = Modifier.padding(10.dp)) { Text("${wish.category}: ${wish.title}", fontWeight = FontWeight.Bold, color = YoPinkPrimary, fontSize = 13.sp); Text(wish.text, fontSize = 12.sp) } }
+        "poetry" -> {
+            var gen by remember { mutableStateOf<WishItem?>(null) }
+            AlertDialog(onDismissRequest = { dialogType = null }, title = { Text("Romantic & Cute Poetry ✨") }, text = {
+                Column {
+                    Button(onClick = { gen = PoetryVault.generateUnlimitedPoem(draft.recipientName, "Love & Affection") }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = YoPinkPrimary)) {
+                        Text("🎲 Generate New Love Poem")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LazyColumn(modifier = Modifier.height(260.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val list = if (gen != null) listOf(gen!!) + PoetryVault.allItems else PoetryVault.allItems
+                        items(list) { wish ->
+                            Card(modifier = Modifier.fillMaxWidth().clickable {
+                                val combined = if (draft.letterText.isBlank()) wish.text else "${draft.letterText}\n\n${wish.text}"
+                                onUpdateDraft(draft.copy(letterText = combined)); dialogType = null
+                            }) { Column(modifier = Modifier.padding(10.dp)) { Text("${wish.category}: ${wish.title}", fontWeight = FontWeight.Bold, color = YoPinkPrimary, fontSize = 13.sp); Text(wish.text, fontSize = 12.sp) } }
+                        }
+                    }
                 }
-            }
-        }, confirmButton = { TextButton(onClick = { dialogType = null }) { Text("Close") } })
+            }, confirmButton = { TextButton(onClick = { dialogType = null }) { Text("Close") } })
+        }
         "cake" -> AlertDialog(onDismissRequest = { dialogType = null }, title = { Text("Choose Cake") }, text = {
             Column { ContentRepository.cakeOptions.forEach { c -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { onUpdateDraft(draft.copy(cakeName = c)); dialogType = null }.padding(8.dp)) { RadioButton(selected = draft.cakeName == c, onClick = { onUpdateDraft(draft.copy(cakeName = c)); dialogType = null }); Text(c) } } }
         }, confirmButton = {})

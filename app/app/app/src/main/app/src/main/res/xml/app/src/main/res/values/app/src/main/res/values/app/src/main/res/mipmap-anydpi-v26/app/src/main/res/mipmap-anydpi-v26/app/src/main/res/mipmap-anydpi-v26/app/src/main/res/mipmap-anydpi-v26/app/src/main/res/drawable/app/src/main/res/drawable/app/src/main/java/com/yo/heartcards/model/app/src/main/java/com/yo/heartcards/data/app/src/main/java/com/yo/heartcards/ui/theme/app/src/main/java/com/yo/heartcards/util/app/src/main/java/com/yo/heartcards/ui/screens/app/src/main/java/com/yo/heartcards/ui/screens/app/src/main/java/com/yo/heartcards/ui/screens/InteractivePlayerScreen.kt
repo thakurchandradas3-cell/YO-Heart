@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -35,8 +34,10 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.yo.heartcards.data.ContentRepository
 import com.yo.heartcards.model.*
+import com.yo.heartcards.ui.components.*
 import com.yo.heartcards.ui.theme.toComposeFontFamily
 import com.yo.heartcards.util.CardMusicPlayer
+import com.yo.heartcards.util.HtmlCardExporter
 import com.yo.heartcards.util.MediaAndShareUtils
 import com.yo.heartcards.util.MicBlowDetector
 import kotlinx.coroutines.delay
@@ -64,7 +65,7 @@ fun InteractivePlayerScreen(
     }
     LaunchedEffect(step) {
         if (step == 0 && !isPaused) {
-            delay(1500)
+            delay(1600)
             step = when { card.showCountdown -> 1; card.usePasscode -> 2; else -> 3 }
         }
     }
@@ -112,7 +113,7 @@ fun InteractivePlayerScreen(
                     8 -> PhotoMemoriesStage(card, accent, primaryText) { step = 9 }
                     9 -> EnvelopeStage(accent, fontFamily) { step = 10 }
                     10 -> TypewriterLetterStage(card, accent, fontFamily) { step = 11 }
-                    else -> FinalGiftStage(card, accent, fontFamily, onReplay = { step = 0 }, onShareHtml = { onSaveToHistory(card); MediaAndShareUtils.shareInteractiveHtmlCard(context, card) })
+                    else -> FinalGiftStage(card, accent, fontFamily, onReplay = { step = 0 }, onShareHtml = { onSaveToHistory(card); HtmlCardExporter.shareInteractiveHtmlCard(context, card) })
                 }
             }
             IconButton(onClick = { isPaused = !isPaused }, modifier = Modifier.align(Alignment.BottomStart).padding(14.dp).size(36.dp).clip(CircleShape).background(Color(0x77000000))) {
@@ -137,10 +138,10 @@ fun InteractivePlayerScreen(
                         shape = RoundedCornerShape(50), modifier = Modifier.weight(1f)
                     ) { Text("Save PNG Free", color = Color.White, fontWeight = FontWeight.Bold) }
                     Button(
-                        onClick = { onSaveToHistory(card); MediaAndShareUtils.shareInteractiveHtmlCard(context, card) },
+                        onClick = { onSaveToHistory(card); HtmlCardExporter.shareInteractiveHtmlCard(context, card) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
                         shape = RoundedCornerShape(50), modifier = Modifier.weight(1.3f)
-                    ) { Text("Share Free Card ✨", fontWeight = FontWeight.Bold) }
+                    ) { Text("Share Full Card ✨", fontWeight = FontWeight.Bold) }
                 }
             }
         }
@@ -161,15 +162,13 @@ private fun FloatingHeartsBackground(tint: Color) {
 @Composable
 private fun QrOpeningStage(card: CardData, accent: Color) {
     val qr = remember(card.id) { MediaAndShareUtils.generateQrBitmap("YO://card/${card.id}/${card.recipientName}") }
-    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(20.dp)) {
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(6.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(18.dp)) {
             Text("${card.recipientName}'s ${card.experienceType.title}!", color = accent, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.size(170.dp).clip(CircleShape).background(Color(0xFFD91E36)), contentAlignment = Alignment.Center) {
-                Image(bitmap = qr.asImageBitmap(), contentDescription = "QR", modifier = Modifier.size(115.dp))
-            }
-            Spacer(Modifier.height(10.dp))
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = accent, strokeWidth = 2.dp)
+            Spacer(Modifier.height(8.dp))
+            GlossyHeartQrArt(qrBitmap = qr)
+            Spacer(Modifier.height(6.dp))
+            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = accent, strokeWidth = 2.dp)
             Text("Opening...", color = Color.Gray, fontSize = 12.sp)
         }
     }
@@ -204,20 +203,20 @@ private fun PasscodeStage(expected: String, accent: Color, textColor: Color, onU
     var entered by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("🔐", fontSize = 46.sp)
+        HeartPadlockArt()
         Text("ENTER PASSCODE", color = textColor, fontWeight = FontWeight.Bold)
-        Text("Hint: $expected", color = Color.Gray, fontSize = 11.sp)
+        Text("Something special is waiting for you", color = Color.Gray, fontSize = 11.sp)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(4) { i -> Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(accent), contentAlignment = Alignment.Center) { Text(entered.getOrNull(i)?.toString() ?: "", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp) } }
         }
-        if (wrong) Text("Oops! Try again ❤️", color = Color.Red, fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
+        if (wrong) Text("Wrong PIN! Try again ❤️", color = Color.Red, fontSize = 12.sp)
+        Spacer(Modifier.height(10.dp))
         listOf(listOf("1","2","3"), listOf("4","5","6"), listOf("7","8","9"), listOf("","0","⌫")).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 3.dp)) {
                 row.forEach { k ->
-                    if (k.isEmpty()) Spacer(Modifier.size(46.dp))
-                    else Surface(shape = CircleShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.size(46.dp).clickable {
+                    if (k.isEmpty()) Spacer(Modifier.size(44.dp))
+                    else Surface(shape = CircleShape, color = Color.White, shadowElevation = 2.dp, modifier = Modifier.size(44.dp).clickable {
                         wrong = false
                         if (k == "⌫") entered = entered.dropLast(1)
                         else if (entered.length < 4) {
@@ -234,7 +233,7 @@ private fun PasscodeStage(expected: String, accent: Color, textColor: Color, onU
 @Composable
 private fun GreetingIntroStage(card: CardData, accent: Color, font: FontFamily, onNext: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(card.experienceType.emoji, fontSize = 52.sp)
+        Text(card.experienceType.emoji, fontSize = 50.sp)
         Spacer(Modifier.height(12.dp))
         Text("Happy ${card.experienceType.title},\n${card.recipientName}", fontSize = 28.sp, fontFamily = font, fontWeight = FontWeight.Bold, color = accent, textAlign = TextAlign.Center)
         Spacer(Modifier.height(22.dp))
@@ -247,13 +246,11 @@ private fun BearYesNoStage(card: CardData, accent: Color, font: FontFamily, onYe
     var noX by remember { mutableIntStateOf(45) }
     var noY by remember { mutableIntStateOf(0) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("🐻🎂🐼", fontSize = 54.sp)
-        Text("${card.mascotName} • ${card.cakeName}", fontSize = 12.sp, color = Color.Gray)
-        Spacer(Modifier.height(10.dp))
+        CuteBearPandaCakeArt()
         Text("Are you excited for what's next?", fontSize = 20.sp, fontFamily = font, color = accent, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Box(Modifier.fillMaxWidth().height(110.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(105.dp), contentAlignment = Alignment.Center) {
             Button(onClick = onYes, colors = ButtonDefaults.buttonColors(containerColor = accent), shape = RoundedCornerShape(50), modifier = Modifier.offset(x = (-60).dp)) { Text("Yes ❤️", color = Color.White) }
-            OutlinedButton(onClick = { noX = Random.nextInt(-80, 90); noY = Random.nextInt(-35, 40) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White), modifier = Modifier.offset(x = noX.dp, y = noY.dp)) { Text("No 😜", color = accent) }
+            OutlinedButton(onClick = { noX = Random.nextInt(-80, 90); noY = Random.nextInt(-30, 35) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White), modifier = Modifier.offset(x = noX.dp, y = noY.dp)) { Text("No 😜", color = accent) }
         }
     }
 }
@@ -269,13 +266,12 @@ private fun BalloonsStage(accent: Color, font: FontFamily, onDone: () -> Unit) {
         Surface(color = Color.White, shape = RoundedCornerShape(50)) { Text("$count/4 POPPED", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
         Spacer(Modifier.height(8.dp))
         Text("Pop all 4 balloons", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = accent, fontFamily = font)
-        Spacer(Modifier.height(16.dp))
-        for (r in 0..1) Row(horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+        Spacer(Modifier.height(10.dp))
+        for (r in 0..1) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             for (c in 0..1) {
                 val i = r * 2 + c
-                Box(Modifier.size(86.dp).clickable(enabled = !popped[i]) { popped[i] = true }, contentAlignment = Alignment.Center) {
-                    if (!popped[i]) Box(Modifier.size(72.dp).clip(CircleShape).background(cols[i]), contentAlignment = Alignment.Center) { Text("🎈", fontSize = 34.sp) }
-                    else Text(words[i], color = accent, fontFamily = font, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.clickable(enabled = !popped[i]) { popped[i] = true }) {
+                    PastelBalloonArt(cols[i], popped[i], words[i], accent, font) {}
                 }
             }
         }
@@ -293,14 +289,12 @@ private fun CandleBlowStage(accent: Color, font: FontFamily, onDone: () -> Unit)
     LaunchedEffect(blown) { if (blown) { detector.stop(); delay(1300); onDone() } }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (blown) "Close your eyes & make a wish ✨" else "Blow the candle", fontSize = 23.sp, fontFamily = font, color = accent, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
-        Box(Modifier.size(150.dp).clip(RoundedCornerShape(24.dp)).background(if (blown) Color(0x33000000) else Color(0x55FFFFFF)).clickable { blown = true }, contentAlignment = Alignment.Center) {
-            Text(if (blown) "🎂💨" else "🕯️\n🎂", fontSize = 52.sp, textAlign = TextAlign.Center)
-        }
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.clickable { blown = true }) { CandleCakeArt(isBlown = blown) }
         Spacer(Modifier.height(14.dp))
         if (!blown) {
             OutlinedButton(onClick = { if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) detector.startListening { blown = true } else perm.launch(Manifest.permission.RECORD_AUDIO) }, shape = RoundedCornerShape(50)) { Text("🎤 Blow into the mic", color = accent) }
-            TextButton(onClick = { blown = true }) { Text("Or Tap here to Blow 🕯️", color = Color.Gray, fontSize = 12.sp) }
+            TextButton(onClick = { blown = true }) { Text("Or Tap cake to Blow 🕯️", color = Color.Gray, fontSize = 12.sp) }
         }
     }
 }
@@ -315,7 +309,9 @@ private fun RoseBouquetStage(card: CardData, accent: Color, font: FontFamily, on
                 pair.forEach { n -> Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 2.dp, modifier = Modifier.weight(1f)) { Text(n, fontSize = 12.sp, color = Color(0xFF4A1525), textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp)) } }
             }
         }
-        Text("💐🌹🌸", fontSize = 60.sp, modifier = Modifier.padding(vertical = 10.dp))
+        Spacer(Modifier.height(8.dp))
+        RoseBouquetArt()
+        Spacer(Modifier.height(8.dp))
         Button(onClick = onNext, colors = ButtonDefaults.buttonColors(containerColor = accent), shape = RoundedCornerShape(50)) { Text("Continue ❤️", color = Color.White) }
     }
 }
@@ -344,11 +340,9 @@ private fun PhotoMemoriesStage(card: CardData, accent: Color, textColor: Color, 
 private fun EnvelopeStage(accent: Color, font: FontFamily, onOpen: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onOpen() }) {
         Text("A Message From My Heart", fontSize = 22.sp, fontFamily = font, fontWeight = FontWeight.Bold, color = accent)
-        Spacer(Modifier.height(20.dp))
-        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8F2)), elevation = CardDefaults.cardElevation(8.dp), modifier = Modifier.size(190.dp, 125.dp)) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("💌", fontSize = 58.sp) }
-        }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(22.dp))
+        SealedEnvelopeArt()
+        Spacer(Modifier.height(16.dp))
         Text("Tap the envelope", fontFamily = font, fontSize = 18.sp, color = accent)
     }
 }
@@ -379,14 +373,14 @@ private fun FinalGiftStage(card: CardData, accent: Color, font: FontFamily, onRe
         if (!opened) {
             Text("One Last Thing...", fontFamily = font, fontSize = 24.sp, color = accent, fontWeight = FontWeight.Bold)
             Text("Tap the gift", fontFamily = font, fontSize = 17.sp, color = accent)
-            Spacer(Modifier.height(20.dp))
-            Text("🎁", fontSize = 84.sp, modifier = Modifier.clickable { opened = true })
+            Spacer(Modifier.height(18.dp))
+            Box(Modifier.clickable { opened = true }) { CuteGiftBoxArt() }
         } else {
             Text("🎉💖🎉", fontSize = 48.sp)
             Text("Made with Love in YO ❤️", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = accent, fontFamily = font)
             Text("For ${card.recipientName}", color = Color.Gray)
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onShareHtml, colors = ButtonDefaults.buttonColors(containerColor = accent), shape = RoundedCornerShape(50)) { Text("Share Interactive Card 💌", color = Color.White) }
+            Button(onClick = onShareHtml, colors = ButtonDefaults.buttonColors(containerColor = accent), shape = RoundedCornerShape(50)) { Text("Share Full Interactive Card 💌", color = Color.White) }
             TextButton(onClick = onReplay) { Text("Replay Experience ↻", color = accent) }
         }
     }
